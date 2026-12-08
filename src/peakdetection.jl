@@ -89,6 +89,8 @@ function find_peaks(x::AbstractVector, y::AbstractVector;
 
     data_range = maximum(y_work) - minimum(y_work)
     abs_min_prom = min_prominence * data_range
+    # Saturated bands have flat tops; Peaks.jl gives a plateau zero prominence.
+    y_work = _break_plateaus(y_work, data_range)
 
     _find = mode === :minima ? findminima : findmaxima
     pks = _find(y_work, window)
@@ -138,6 +140,31 @@ function find_peaks(x::AbstractVector, y::AbstractVector;
     sort!(peaks, by=p -> p.position)
 
     return peaks
+end
+
+# Raise the middle of each run of equal values by a negligible amount
+# (1e-9 of the data range at most), so a flat-topped (saturated) peak has a
+# single maximum at its centre instead of a plateau with zero prominence.
+function _break_plateaus(y::AbstractVector{<:Real}, data_range::Real)
+    out = collect(Float64, y)
+    n = length(out)
+    ε = 1e-9 * (data_range > 0 ? data_range : 1.0)
+    i = 1
+    while i < n
+        j = i
+        while j < n && out[j + 1] == out[i]
+            j += 1
+        end
+        if j > i
+            mid = (i + j) / 2
+            half = (j - i) / 2
+            for k in i:j
+                out[k] += ε * (1 - abs(k - mid) / (half + 1))
+            end
+        end
+        i = j + 1
+    end
+    return out
 end
 
 # Version without x-values (uses indices)
