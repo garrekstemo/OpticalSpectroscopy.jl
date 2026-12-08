@@ -25,6 +25,7 @@ using Peaks: findmaxima, findminima, peakproms!, peakwidths!
 using SavitzkyGolay: savitzky_golay as _sg_filter
 using Interpolations
 using JSON
+using TOML
 import PhysicalConstants.CODATA2022: h, c_0, ħ
 using SpecialFunctions: gamma, erfc, erfcx
 
@@ -38,6 +39,7 @@ include("spectroscopy.jl")
 include("baseline.jl")
 include("transforms.jl")
 include("peakdetection.jl")
+include("bandassignment.jl")
 include("peakfitting.jl")
 include("fitting.jl")
 include("cavity.jl")
@@ -112,6 +114,12 @@ export svd_filter, singular_values, estimate_n_components
 # Exports — Peak detection
 # ==========================================================================
 export PeakInfo, find_peaks, peak_table, peak_bounds
+
+# ==========================================================================
+# Exports — Band assignment
+# ==========================================================================
+export BandEntry, BandTable, BandSuggestion, BandAssignment
+export load_band_table, default_band_table, suggest_bands, looks_like_fringes
 
 # ==========================================================================
 # Exports — Baseline correction

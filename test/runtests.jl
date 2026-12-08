@@ -4115,4 +4115,5 @@ Random.seed!(42)
     include("tokens.jl")
     include("test_audit_fixes.jl")
     include("test_physics_review.jl")
+    include("test_bandassignment.jl")
 end

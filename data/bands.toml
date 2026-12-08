@@ -1,0 +1,1030 @@
+# Characteristic vibrational bands for suggesting peak assignments in FTIR
+# and Raman spectra. Read by `load_band_table` (src/bandassignment.jl).
+#
+# Every entry is a band of a functional group or material, in cm^-1, for the
+# condensed phase unless the name says otherwise. Ranges are characteristic
+# ranges, not exact values: hydrogen bonding, conjugation, ring strain and
+# phase move bands, and the `note` says by how much where it matters.
+#
+# Fields
+#   id          stable key; an accepted label stores it
+#   mode        short label for plots, in vibrational-mode notation
+#   name        plain words, shown on hover
+#   range       [low, high] in cm^-1
+#   ir, raman   expected strength: "vs", "s", "m", "w", "vw" or "inactive"
+#   shape       "line" (gas-phase rotational lines), "sharp", "broad" or "very_broad"
+#   group       the functional group or material
+#   partners    ids of other bands of the same group that should also appear
+#   diagnostic  strong evidence on its own (default false)
+#   background  instrument or atmosphere, not the sample (default false)
+#   can_be_likely  false when the positions overlap common bands so often that
+#               position alone cannot support the group (default true)
+#   dispersion  Raman shift change per eV of laser energy, cm^-1/eV (default 0)
+#   laser_nm    laser wavelength the range applies to, when dispersion != 0
+#   source      key into [sources]
+#   ref         where in the source (table or section)
+#   checked     true once the range has been checked against `source`
+#   note        known shifts and overlaps
+
+[sources]
+coates2000 = "J. Coates, \"Interpretation of Infrared Spectra, A Practical Approach\", in Encyclopedia of Analytical Chemistry, R. A. Meyers (ed.), Wiley, 2000."
+larkin2018 = "P. J. Larkin, Infrared and Raman Spectroscopy: Principles and Spectral Interpretation, 2nd ed., Elsevier, 2018."
+herzberg1945 = "G. Herzberg, Molecular Spectra and Molecular Structure II: Infrared and Raman Spectra of Polyatomic Molecules, Van Nostrand, 1945."
+temple1973 = "P. A. Temple and C. E. Hathaway, \"Multiphonon Raman spectrum of silicon\", Phys. Rev. B 7, 3685 (1973)."
+solin1970 = "S. A. Solin and A. K. Ramdas, \"Raman spectrum of diamond\", Phys. Rev. B 1, 1687 (1970)."
+tuinstra1970 = "F. Tuinstra and J. L. Koenig, \"Raman spectrum of graphite\", J. Chem. Phys. 53, 1126 (1970)."
+thomsen2000 = "C. Thomsen and S. Reich, \"Double resonant Raman scattering in graphite\", Phys. Rev. Lett. 85, 5214 (2000)."
+ferrari2006 = "A. C. Ferrari et al., \"Raman spectrum of graphene and graphene layers\", Phys. Rev. Lett. 97, 187401 (2006)."
+
+# ---------------------------------------------------------------- O-H, water
+
+[[band]]
+id = "oh_free"
+mode = "ν(O–H)"
+name = "O–H stretch, free (alcohol, phenol or acid monomer)"
+range = [3580, 3670]
+ir = "m"
+raman = "w"
+shape = "sharp"
+group = "free O–H"
+partners = []
+diagnostic = true
+source = "coates2000"
+note = "Seen in dilute solution or the gas phase; hydrogen bonding moves it to 3200–3550 cm⁻¹ and broadens it."
+
+[[band]]
+id = "oh_hbond"
+mode = "ν(O–H)"
+name = "O–H stretch, hydrogen-bonded"
+range = [3200, 3400]
+ir = "s"
+raman = "vw"
+shape = "broad"
+group = "alcohol or phenol"
+partners = ["co_alcohol"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+note = "Centred near 3350 cm⁻¹. Weaker hydrogen bonding moves it up (Coates gives up to 3550 cm⁻¹). Overlaps liquid water and N–H stretches."
+ref = "Table 6.11"
+
+[[band]]
+id = "co_alcohol"
+mode = "ν(C–O)"
+name = "C–O stretch, alcohol or phenol"
+range = [1000, 1260]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "alcohol or phenol"
+partners = ["oh_hbond"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+note = "Primary 1090–1000, secondary 1150–1075, tertiary 1210–1100, phenols 1260–1180 cm⁻¹."
+ref = "Table 6.11"
+
+[[band]]
+id = "oh_acid"
+mode = "ν(O–H)"
+name = "O–H stretch, carboxylic acid dimer"
+range = [2600, 3200]
+ir = "s"
+raman = "inactive"
+shape = "very_broad"
+group = "carboxylic acid"
+partners = ["co_acid", "co_acid_co"]
+source = "larkin2018"
+checked = true
+note = "Very broad, centred near 3000 cm⁻¹, with Fermi-resonance shoulders near 2820 and 2710 cm⁻¹ and C–H stretches on top."
+ref = "Table 6.11; Table 4.1"
+
+[[band]]
+id = "co_acid"
+mode = "νₐₛ(C=O)"
+name = "C=O asymmetric stretch, carboxylic acid dimer"
+range = [1680, 1720]
+ir = "s"
+raman = "inactive"
+shape = "sharp"
+group = "carboxylic acid"
+partners = ["oh_acid", "co_acid_co"]
+source = "larkin2018"
+checked = true
+note = "IR only; the Raman-active in-phase stretch is at 1630–1670 cm⁻¹."
+ref = "Table 6.10"
+
+[[band]]
+id = "co_acid_raman"
+mode = "νₛ(C=O)"
+name = "C=O in-phase stretch, carboxylic acid dimer"
+range = [1630, 1670]
+ir = "inactive"
+raman = "m"
+shape = "sharp"
+group = "carboxylic acid"
+partners = []
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+note = "Raman only; the IR-active out-of-phase stretch is at 1680–1720 cm⁻¹."
+
+[[band]]
+id = "co_acid_co"
+mode = "ν(C–O)"
+name = "C–O stretch, carboxylic acid"
+range = [1200, 1300]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "carboxylic acid"
+partners = ["co_acid", "oh_acid"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.11"
+
+[[band]]
+id = "water_stretch"
+mode = "ν(O–H)"
+name = "O–H stretch, liquid water"
+range = [3000, 3700]
+ir = "vs"
+raman = "m"
+shape = "very_broad"
+group = "water"
+partners = ["water_bend"]
+source = "coates2000"
+note = "Centred near 3400 cm⁻¹. Also from adsorbed moisture or a wet KBr pellet."
+
+[[band]]
+id = "water_bend"
+mode = "δ(H–O–H)"
+name = "H–O–H bend, liquid water"
+range = [1630, 1650]
+ir = "m"
+raman = "w"
+shape = "broad"
+group = "water"
+partners = ["water_stretch"]
+source = "coates2000"
+note = "Overlaps amide I and C=C stretches."
+
+[[band]]
+id = "h2o_vapour_bend"
+mode = "ν₂ H₂O"
+name = "Water vapour bend, rotational lines"
+range = [1300, 1900]
+ir = "m"
+raman = "inactive"
+shape = "line"
+group = "water vapour"
+partners = ["h2o_vapour_stretch"]
+background = true
+source = "herzberg1945"
+note = "Comb of sharp lines around the 1595 cm⁻¹ band centre, from an imperfect background or purge."
+
+[[band]]
+id = "h2o_vapour_stretch"
+mode = "ν₁, ν₃ H₂O"
+name = "Water vapour stretches, rotational lines"
+range = [3500, 3950]
+ir = "m"
+raman = "inactive"
+shape = "line"
+group = "water vapour"
+partners = ["h2o_vapour_bend"]
+background = true
+source = "herzberg1945"
+note = "Band centres at 3657 and 3756 cm⁻¹."
+
+# ---------------------------------------------------------------- N-H, amides
+
+[[band]]
+id = "nh_amine"
+mode = "νₐₛ(NH₂)"
+name = "NH₂ asymmetric stretch, primary amine"
+range = [3300, 3500]
+ir = "m"
+raman = "vw"
+shape = "sharp"
+group = "primary amine"
+partners = ["nh_amine_s", "nh2_bend"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+note = "Pairs with the symmetric stretch 70–100 cm⁻¹ lower. Secondary amines show one weak band at 3450–3250 cm⁻¹."
+
+[[band]]
+id = "nh_amine_s"
+mode = "νₛ(NH₂)"
+name = "NH₂ symmetric stretch, primary amine"
+range = [3200, 3400]
+ir = "m"
+raman = "m"
+shape = "sharp"
+group = "primary amine"
+partners = ["nh_amine", "nh2_bend"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+
+[[band]]
+id = "nh2_bend"
+mode = "δ(NH₂)"
+name = "NH₂ scissors, primary amine"
+range = [1590, 1630]
+ir = "m"
+raman = "vw"
+shape = "sharp"
+group = "primary amine"
+partners = ["nh_amine", "nh_amine_s"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+
+[[band]]
+id = "nh_amide"
+mode = "ν(N–H)"
+name = "N–H stretch, primary or secondary amide"
+range = [3180, 3475]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "amide"
+partners = ["amide_i", "amide_ii", "amide_nh2_bend"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+note = "Primary amides two bands (3475–3350, 3385–3180); secondary amides one at 3320–3270 cm⁻¹."
+
+[[band]]
+id = "amide_i"
+mode = "amide I"
+name = "Amide I, mostly C=O stretch"
+range = [1630, 1695]
+ir = "s"
+raman = "m"
+shape = "sharp"
+group = "amide"
+partners = ["amide_ii", "nh_amide", "amide_nh2_bend"]
+source = "larkin2018"
+checked = true
+note = "Sensitive to secondary structure in proteins. Tertiary amides have no amide II."
+ref = "Table 6.10"
+
+[[band]]
+id = "amide_nh2_bend"
+mode = "δ(NH₂)"
+name = "NH₂ bend, primary amide"
+range = [1620, 1650]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "amide"
+partners = ["amide_i", "nh_amide"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+
+[[band]]
+id = "amide_ii"
+mode = "amide II"
+name = "Amide II, N–H bend with C–N stretch"
+range = [1515, 1570]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "amide"
+partners = ["amide_i", "nh_amide"]
+source = "larkin2018"
+checked = true
+
+# ---------------------------------------------------------------- C-H
+ref = "Table 6.12"
+note = "Noncyclic secondary amides only; cyclic secondary and tertiary amides have no amide II."
+
+[[band]]
+id = "ch_alkyne"
+mode = "ν(≡C–H)"
+name = "≡C–H stretch, terminal alkyne"
+range = [3267, 3340]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "terminal alkyne"
+partners = ["cc_triple_terminal"]
+source = "larkin2018"
+checked = true
+note = "Narrower than the N–H and O–H stretches it overlaps."
+ref = "Table 6.3"
+
+[[band]]
+id = "ch_aromatic"
+mode = "ν(=C–H)"
+name = "C–H stretch, aromatic"
+range = [3000, 3100]
+ir = "m"
+raman = "s"
+shape = "sharp"
+group = "aromatic ring"
+partners = ["ring_1600", "ring_1500"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+
+[[band]]
+id = "ch_alkene"
+mode = "ν(=C–H)"
+name = "C–H stretch, alkene"
+range = [2980, 3090]
+ir = "m"
+raman = "m"
+shape = "sharp"
+group = "alkene"
+partners = ["cc_alkene"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+note = "=CH₂ asymmetric near 3080, =C–H near 3010, =CH₂ symmetric near 2985 cm⁻¹."
+
+[[band]]
+id = "ch_sp3_as"
+mode = "νₐₛ(CH₂, CH₃)"
+name = "C–H stretch, alkyl, asymmetric"
+range = [2915, 2975]
+ir = "vs"
+raman = "vs"
+shape = "sharp"
+group = "alkyl"
+partners = ["ch_sp3_s", "ch2_bend", "ch3_umbrella"]
+source = "larkin2018"
+checked = true
+note = "CH₃ 2975–2950, CH₂ 2936–2915 cm⁻¹."
+ref = "Table 6.1"
+
+[[band]]
+id = "ch_sp3_s"
+mode = "νₛ(CH₂, CH₃)"
+name = "C–H stretch, alkyl, symmetric"
+range = [2833, 2885]
+ir = "vs"
+raman = "vs"
+shape = "sharp"
+group = "alkyl"
+partners = ["ch_sp3_as", "ch2_bend"]
+source = "larkin2018"
+checked = true
+note = "CH₃ 2885–2860, CH₂ 2865–2833 cm⁻¹. CH₃ on N or O moves down to 2895–2765 cm⁻¹."
+ref = "Table 6.1"
+
+[[band]]
+id = "ch2_bend"
+mode = "δ(CH₂)"
+name = "CH₂ scissors and CH₃ asymmetric bend"
+range = [1440, 1475]
+ir = "m"
+raman = "m"
+shape = "sharp"
+group = "alkyl"
+partners = ["ch_sp3_as", "ch_sp3_s"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.1"
+
+[[band]]
+id = "ch3_umbrella"
+mode = "δₛ(CH₃)"
+name = "CH₃ symmetric bend (umbrella)"
+range = [1365, 1380]
+ir = "m"
+raman = "vw"
+shape = "sharp"
+group = "alkyl"
+partners = ["ch_sp3_as", "ch_sp3_s"]
+source = "larkin2018"
+checked = true
+note = "Splits near 1385 and 1365 cm⁻¹ for isopropyl and gem-dimethyl groups."
+ref = "Table 6.1"
+
+[[band]]
+id = "ch_aldehyde"
+mode = "ν(C–H)"
+name = "C–H stretch, aldehyde (Fermi doublet)"
+range = [2690, 2840]
+ir = "m"
+raman = "m"
+shape = "sharp"
+group = "aldehyde"
+partners = ["co_aldehyde"]
+source = "larkin2018"
+checked = true
+note = "Fermi doublet near 2820 and 2710 cm⁻¹."
+
+# ---------------------------------------------------------------- triple and cumulated bonds
+ref = "Table 4.1"
+
+[[band]]
+id = "cn_nitrile"
+mode = "ν(C≡N)"
+name = "C≡N stretch, nitrile"
+range = [2185, 2260]
+ir = "m"
+raman = "vs"
+shape = "sharp"
+group = "nitrile"
+partners = []
+diagnostic = true
+source = "larkin2018"
+checked = true
+note = "Aliphatic 2260–2240, conjugated 2235–2185 cm⁻¹."
+ref = "Table 6.3"
+
+[[band]]
+id = "nco_isocyanate"
+mode = "νₐₛ(N=C=O)"
+name = "N=C=O asymmetric stretch, isocyanate"
+range = [2250, 2300]
+ir = "vs"
+raman = "vw"
+shape = "broad"
+group = "isocyanate"
+partners = []
+diagnostic = true
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+
+[[band]]
+id = "azide"
+mode = "νₐₛ(N₃)"
+name = "N₃ asymmetric stretch, azide"
+range = [2080, 2170]
+ir = "vs"
+raman = "w"
+shape = "sharp"
+group = "azide"
+partners = []
+diagnostic = true
+source = "coates2000"
+
+[[band]]
+id = "cc_triple_terminal"
+mode = "ν(C≡C)"
+name = "C≡C stretch, terminal alkyne"
+range = [2100, 2140]
+ir = "w"
+raman = "vs"
+shape = "sharp"
+group = "terminal alkyne"
+partners = ["ch_alkyne"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+
+[[band]]
+id = "cc_triple_internal"
+mode = "ν(C≡C)"
+name = "C≡C stretch, internal alkyne"
+range = [2100, 2245]
+ir = "vw"
+raman = "s"
+shape = "sharp"
+group = "internal alkyne"
+partners = []
+source = "larkin2018"
+checked = true
+note = "IR inactive for a symmetric alkyne. Dialkyl acetylenes show a Fermi doublet near 2300 and 2230 cm⁻¹ in Raman."
+ref = "Table 6.3"
+
+[[band]]
+id = "co_metal_carbonyl"
+mode = "ν(C≡O)"
+name = "C≡O stretch, terminal metal carbonyl"
+range = [1850, 2125]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "metal carbonyl"
+partners = []
+diagnostic = true
+source = "larkin2018"
+note = "W(CO)₆ T₁ᵤ band near 1976 cm⁻¹ in solution. Bridging carbonyls sit lower, 1700–1850 cm⁻¹."
+
+[[band]]
+id = "sh_thiol"
+mode = "ν(S–H)"
+name = "S–H stretch, thiol"
+range = [2540, 2590]
+ir = "w"
+raman = "s"
+shape = "sharp"
+group = "thiol"
+partners = []
+diagnostic = true
+source = "larkin2018"
+checked = true
+note = "Weak in IR, clear in Raman; few other bands fall here."
+ref = "Table 6.14"
+
+[[band]]
+id = "sih"
+mode = "ν(Si–H)"
+name = "Si–H stretch"
+range = [2100, 2250]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "silane"
+partners = []
+source = "larkin2018"
+checked = true
+ref = "Table 6.14"
+
+[[band]]
+id = "co2_stretch"
+mode = "ν₃ CO₂"
+name = "CO₂ asymmetric stretch, atmospheric"
+range = [2330, 2370]
+ir = "vs"
+raman = "inactive"
+shape = "sharp"
+group = "atmospheric CO₂"
+partners = []
+diagnostic = true
+background = true
+source = "herzberg1945"
+note = "Band centre 2349 cm⁻¹, with P and R branches on each side. Comes from a background taken with a different purge."
+
+[[band]]
+id = "co2_bend"
+mode = "ν₂ CO₂"
+name = "CO₂ bend, atmospheric"
+range = [660, 675]
+ir = "s"
+raman = "inactive"
+shape = "sharp"
+group = "atmospheric CO₂"
+partners = []
+diagnostic = true
+background = true
+source = "herzberg1945"
+note = "Band centre 667 cm⁻¹."
+
+# ---------------------------------------------------------------- C=O
+
+[[band]]
+id = "co_anhydride_hi"
+mode = "νₛ(C=O)"
+name = "C=O in-phase stretch, anhydride (higher band)"
+range = [1815, 1870]
+ir = "s"
+raman = "m"
+shape = "sharp"
+group = "anhydride"
+partners = ["co_anhydride_lo"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+note = "Noncyclic 1825–1815, five-membered cyclic 1870–1845 cm⁻¹."
+
+[[band]]
+id = "co_anhydride_lo"
+mode = "νₐₛ(C=O)"
+name = "C=O out-of-phase stretch, anhydride (lower band)"
+range = [1745, 1800]
+ir = "s"
+raman = "m"
+shape = "sharp"
+group = "anhydride"
+partners = ["co_anhydride_hi"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+note = "Noncyclic 1755–1745, cyclic 1800–1775 cm⁻¹ (strongest IR band of cyclic anhydrides)."
+
+[[band]]
+id = "co_acid_chloride"
+mode = "ν(C=O)"
+name = "C=O stretch, acid chloride"
+range = [1775, 1810]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "acid chloride"
+partners = []
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+
+[[band]]
+id = "co_ester"
+mode = "ν(C=O)"
+name = "C=O stretch, saturated ester"
+range = [1735, 1750]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "ester"
+partners = ["co_ester_co"]
+source = "larkin2018"
+checked = true
+note = "γ-lactones 1795–1760 cm⁻¹."
+ref = "Table 6.10"
+
+[[band]]
+id = "co_ester_conj"
+mode = "ν(C=O)"
+name = "C=O stretch, conjugated or aryl ester"
+range = [1715, 1735]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "ester"
+partners = ["co_ester_co"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+note = "Overlaps saturated ketones and aldehydes, so position alone cannot settle it."
+
+[[band]]
+id = "co_ester_co"
+mode = "ν(C–O)"
+name = "C–O stretch, ester"
+range = [1140, 1300]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "ester"
+partners = ["co_ester"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.11; §6.4"
+
+[[band]]
+id = "co_aldehyde"
+mode = "ν(C=O)"
+name = "C=O stretch, aldehyde"
+range = [1720, 1740]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "aldehyde"
+partners = ["ch_aldehyde"]
+source = "larkin2018"
+checked = true
+note = "Conjugated aldehydes 1710–1685 cm⁻¹."
+ref = "Table 6.10"
+
+[[band]]
+id = "co_ketone"
+mode = "ν(C=O)"
+name = "C=O stretch, saturated ketone"
+range = [1705, 1725]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "ketone"
+partners = ["co_ketone_ccc"]
+source = "larkin2018"
+checked = true
+note = "Conjugation lowers it by 20–30 cm⁻¹; ring strain raises it."
+ref = "Table 6.10"
+
+[[band]]
+id = "co_ketone_ccc"
+mode = "νₐₛ(C–C(=O)–C)"
+name = "C–C(=O)–C asymmetric stretch, ketone"
+range = [1100, 1230]
+ir = "m"
+raman = "w"
+shape = "sharp"
+group = "ketone"
+partners = ["co_ketone"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "§6.4 (text)"
+note = "Larkin gives the range but no intensity; listed as medium."
+
+[[band]]
+id = "co_ketone_conj"
+mode = "ν(C=O)"
+name = "C=O stretch, conjugated or aryl ketone"
+range = [1640, 1700]
+ir = "vs"
+raman = "m"
+shape = "sharp"
+group = "ketone"
+partners = ["co_ketone_ccc"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+note = "Singly conjugated 1700–1670, doubly conjugated (e.g. diaryl) 1680–1640 cm⁻¹."
+
+[[band]]
+id = "coo_as"
+mode = "νₐₛ(COO⁻)"
+name = "COO⁻ asymmetric stretch, carboxylate"
+range = [1540, 1650]
+ir = "vs"
+raman = "w"
+shape = "broad"
+group = "carboxylate"
+partners = ["coo_s"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.10"
+
+[[band]]
+id = "coo_s"
+mode = "νₛ(COO⁻)"
+name = "COO⁻ symmetric stretch, carboxylate"
+range = [1360, 1450]
+ir = "s"
+raman = "s"
+shape = "broad"
+group = "carboxylate"
+partners = ["coo_as"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+
+# ---------------------------------------------------------------- C=C, rings, C=N, N-O
+ref = "Table 6.10"
+
+[[band]]
+id = "cc_alkene"
+mode = "ν(C=C)"
+name = "C=C stretch, alkene"
+range = [1630, 1680]
+ir = "m"
+raman = "s"
+shape = "sharp"
+group = "alkene"
+partners = ["ch_alkene", "ch_wag_alkene"]
+source = "larkin2018"
+checked = true
+note = "Mono, cis and 1,1 at 1660–1630 (medium in IR); trans, tri and tetra at 1680–1665 (weak or absent in IR). Conjugation lowers it 10–50 cm⁻¹."
+ref = "Table 6.3"
+
+[[band]]
+id = "ch_wag_alkene"
+mode = "γ(=C–H)"
+name = "Alkene C–H out-of-plane wag"
+range = [650, 1000]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "alkene"
+partners = ["cc_alkene", "ch_alkene"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+note = "Vinyl 995–985 and 910–905, 1,1 900–885, trans 980–965, cis 730–650 cm⁻¹."
+
+[[band]]
+id = "ring_1600"
+mode = "ν(C=C) ring"
+name = "Aromatic ring stretch, near 1600"
+range = [1565, 1620]
+ir = "m"
+raman = "m"
+shape = "sharp"
+group = "aromatic ring"
+partners = ["ring_1500", "ch_aromatic"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+note = "Quadrant stretch doublet near 1600 and 1580 cm⁻¹; IR-forbidden for identical para substituents."
+
+[[band]]
+id = "ring_1500"
+mode = "ν(C=C) ring"
+name = "Aromatic ring stretch, near 1500"
+range = [1470, 1525]
+ir = "m"
+raman = "vw"
+shape = "sharp"
+group = "aromatic ring"
+partners = ["ring_1600", "ch_aromatic"]
+source = "larkin2018"
+checked = true
+ref = "Table 6.3"
+note = "Semicircle stretch; a second component at 1465–1400 cm⁻¹."
+
+[[band]]
+id = "ring_breathing"
+mode = "ring breathing"
+name = "Ring radial stretch, mono-, meta- or 1,3,5-substituted benzene"
+range = [990, 1010]
+ir = "vw"
+raman = "vs"
+shape = "sharp"
+group = "aromatic ring"
+partners = ["ring_1600"]
+source = "larkin2018"
+checked = true
+note = "Polystyrene's 1001.4 cm⁻¹ line is a Raman shift standard."
+ref = "Table 6.3"
+
+[[band]]
+id = "ch_oop_aromatic"
+mode = "γ(C–H)"
+name = "Aromatic C–H out-of-plane bend"
+range = [665, 950]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "aromatic ring"
+partners = ["ring_1600", "ch_aromatic"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+note = "The number and position of these bands give the substitution pattern (Table 6.5)."
+ref = "Table 6.5"
+
+[[band]]
+id = "cn_imine"
+mode = "ν(C=N)"
+name = "C=N stretch, imine or oxime"
+range = [1630, 1690]
+ir = "m"
+raman = "s"
+shape = "sharp"
+group = "imine"
+partners = []
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+
+[[band]]
+id = "no2_as"
+mode = "νₐₛ(NO₂)"
+name = "NO₂ asymmetric stretch, nitro"
+range = [1485, 1600]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "nitro"
+partners = ["no2_s"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.12"
+note = "Nitroalkanes 1600–1530, nitroaromatics 1555–1485 cm⁻¹."
+
+[[band]]
+id = "no2_s"
+mode = "νₛ(NO₂)"
+name = "NO₂ symmetric stretch, nitro"
+range = [1310, 1380]
+ir = "s"
+raman = "vs"
+shape = "sharp"
+group = "nitro"
+partners = ["no2_as"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+
+# ---------------------------------------------------------------- S=O, Si-O
+ref = "Table 6.12"
+
+[[band]]
+id = "so2_as"
+mode = "νₐₛ(SO₂)"
+name = "SO₂ asymmetric stretch, sulfone or sulfonamide"
+range = [1290, 1380]
+ir = "s"
+raman = "w"
+shape = "sharp"
+group = "sulfone"
+partners = ["so2_s"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.14"
+note = "Sulfones 1340–1290, sulfonamides 1380–1310 cm⁻¹."
+
+[[band]]
+id = "so2_s"
+mode = "νₛ(SO₂)"
+name = "SO₂ symmetric stretch, sulfone or sulfonamide"
+range = [1120, 1180]
+ir = "s"
+raman = "s"
+shape = "sharp"
+group = "sulfone"
+partners = ["so2_as"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+ref = "Table 6.14"
+
+[[band]]
+id = "sio_si"
+mode = "νₐₛ(Si–O–Si)"
+name = "Si–O–Si asymmetric stretch, silica, glass or silicone"
+range = [1000, 1100]
+ir = "vs"
+raman = "w"
+shape = "broad"
+group = "silica or siloxane"
+partners = ["si_ch3"]
+can_be_likely = false
+source = "larkin2018"
+checked = true
+note = "Also from glass substrates and silicone grease."
+ref = "Table 6.14"
+
+[[band]]
+id = "si_ch3"
+mode = "δₛ(Si–CH₃)"
+name = "Si–CH₃ symmetric bend, silicone (PDMS)"
+range = [1250, 1270]
+ir = "vs"
+raman = "w"
+shape = "sharp"
+group = "silica or siloxane"
+partners = ["sio_si"]
+source = "larkin2018"
+checked = true
+note = "Sharp band typical of silicone grease contamination."
+
+# ---------------------------------------------------------------- Raman of materials
+ref = "Table 6.14"
+
+[[band]]
+id = "si_phonon"
+mode = "Si LO/TO"
+name = "Crystalline silicon, first-order optical phonon"
+range = [510, 525]
+ir = "inactive"
+raman = "vs"
+shape = "sharp"
+group = "crystalline silicon"
+partners = []
+diagnostic = true
+source = "temple1973"
+note = "520.7 cm⁻¹ at room temperature in bulk Si. Strain, heating and nanocrystals shift it down; second-order band near 960 cm⁻¹."
+
+[[band]]
+id = "diamond"
+mode = "diamond T₂g"
+name = "Diamond, first-order phonon"
+range = [1330, 1334]
+ir = "inactive"
+raman = "vs"
+shape = "sharp"
+group = "diamond"
+partners = []
+diagnostic = true
+source = "solin1970"
+note = "1332 cm⁻¹."
+
+[[band]]
+id = "carbon_g"
+mode = "G"
+name = "G band, sp² carbon (graphite, graphene, nanotubes)"
+range = [1575, 1605]
+ir = "vw"
+raman = "s"
+shape = "sharp"
+group = "sp² carbon"
+partners = ["carbon_2d"]
+source = "tuinstra1970"
+note = "Near 1580 cm⁻¹ in graphite; disorder and doping move it up to about 1600 cm⁻¹. Does not disperse with laser energy."
+
+[[band]]
+id = "carbon_d"
+mode = "D"
+name = "D band, defects in sp² carbon"
+range = [1330, 1370]
+ir = "inactive"
+raman = "m"
+shape = "broad"
+group = "sp² carbon"
+partners = ["carbon_g"]
+dispersion = 50
+laser_nm = 514.5
+source = "thomsen2000"
+note = "Range for a 514.5 nm laser; moves about 50 cm⁻¹ per eV of laser energy."
+
+[[band]]
+id = "carbon_2d"
+mode = "2D"
+name = "2D (G′) band, sp² carbon"
+range = [2680, 2720]
+ir = "inactive"
+raman = "s"
+shape = "sharp"
+group = "sp² carbon"
+partners = ["carbon_g"]
+dispersion = 100
+laser_nm = 514.5
+source = "ferrari2006"
+note = "Range for a 514.5 nm laser; moves about 100 cm⁻¹ per eV. Single, sharp and stronger than G in monolayer graphene."

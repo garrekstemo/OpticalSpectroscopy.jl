@@ -27,6 +27,7 @@ makedocs(
         ],
         "Reference" => [
             "Peak Detection" => "reference/peak_detection.md",
+            "Band Assignment" => "reference/band_assignment.md",
             "Peak Fitting" => "reference/peak_fitting.md",
             "Baseline Correction" => "reference/baseline.md",
             "Preprocessing" => "reference/preprocessing.md",
