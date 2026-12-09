@@ -25,6 +25,7 @@ derivative
 
 ```@docs
 band_area
+measure_peak
 normalize_area
 normalize_to_peak
 estimate_snr

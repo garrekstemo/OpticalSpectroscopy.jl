@@ -36,6 +36,7 @@ include("types.jl")
 include("timeresolved.jl")
 include("units.jl")
 include("spectroscopy.jl")
+include("peakmeasure.jl")
 include("baseline.jl")
 include("transforms.jl")
 include("peakdetection.jl")
@@ -138,7 +139,7 @@ export normalize_intensity, subtract_spectrum
 export smooth_data, calc_fwhm
 export transmittance_to_absorbance, absorbance_to_transmittance
 export savitzky_golay_smooth, derivative
-export band_area, normalize_area, normalize_to_peak
+export band_area, normalize_area, normalize_to_peak, measure_peak
 export estimate_snr
 # Spectral arithmetic
 export add_spectra, divide_spectra, multiply_spectrum, average_spectra
