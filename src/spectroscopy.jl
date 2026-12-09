@@ -163,6 +163,12 @@ end
 
 Calculate full width at half maximum (FWHM) of the dominant positive peak.
 
+The half maximum is half of the highest (smoothed) value, measured from
+y = 0, so this is only right for data whose baseline is already at zero.
+For a peak on a background use [`measure_peak`](@ref), which measures above
+a local baseline between two bounds. When the data never fall to half the
+maximum on one side, that side's bound and `fwhm` are `NaN`.
+
 The `spec` form accepts any 1D `AbstractSpectroscopyData` (uses `xdata`/`ydata`).
 """
 function calc_fwhm(x, y; smooth_window=5)
@@ -172,7 +178,8 @@ function calc_fwhm(x, y; smooth_window=5)
     peak_val = y_smooth[peak_idx]
     half_max = peak_val / 2
 
-    left_x = x[1]
+    # NaN, not the data edge, when the half maximum is never reached
+    left_x = NaN
     for i in (peak_idx-1):-1:1
         if y_smooth[i] <= half_max
             α = (half_max - y_smooth[i]) / (y_smooth[i+1] - y_smooth[i])
@@ -181,7 +188,7 @@ function calc_fwhm(x, y; smooth_window=5)
         end
     end
 
-    right_x = x[end]
+    right_x = NaN
     for i in (peak_idx+1):length(y_smooth)
         if y_smooth[i] <= half_max
             α = (half_max - y_smooth[i-1]) / (y_smooth[i] - y_smooth[i-1])
@@ -339,49 +346,58 @@ function derivative(s::Spectrum; order::Int=1, window::Int=11, poly_order::Int=3
 end
 
 """
-    band_area(x, y, x_min, x_max)
-    band_area(spec, x_min, x_max)
+    band_area(x, y, x_min, x_max; baseline=:none)
+    band_area(spec, x_min, x_max; baseline=:none)
 
-Compute the integrated area under a spectrum within a given range using
-trapezoidal integration.
+Integrated area of a spectrum between `x_min` and `x_max` (trapezoidal rule).
+
+The spectrum is interpolated linearly at `x_min` and `x_max`, so the area
+changes smoothly as a bound moves instead of jumping when it crosses a data
+point. Bounds outside the data are clipped to it. `x` may be ascending or
+descending.
+
+`baseline=:none` integrates down to y = 0. `baseline=:line` subtracts the
+straight line between the spectrum's values at the two bounds, which is the
+area of a band on a sloped or offset background.
 
 The `spec` form accepts any 1D `AbstractSpectroscopyData` (uses `xdata`/`ydata`).
 
 # Arguments
 - `x::AbstractVector{<:Real}`: x-axis values (e.g., wavenumber, wavelength).
 - `y::AbstractVector{<:Real}`: y-axis values (e.g., intensity).
-- `x_min::Real`: Lower bound of integration range.
-- `x_max::Real`: Upper bound of integration range.
+- `x_min::Real`, `x_max::Real`: integration bounds (either order).
 
 # Returns
-- `Float64`: Integrated area.
+- `Float64`: Integrated area, in y units × x units.
+
+See also [`measure_peak`](@ref).
 
 # Examples
 ```julia
 x = 400.0:0.5:800.0
-y = @. 100 * exp(-(x - 520)^2 / (2 * 10^2))
-area = band_area(x, y, 480.0, 560.0)
+y = @. 100 * exp(-(x - 520)^2 / (2 * 10^2)) + 0.05 * x
+band_area(x, y, 480.0, 560.0; baseline=:line)
 ```
 """
 function band_area(x::AbstractVector{<:Real}, y::AbstractVector{<:Real},
-                   x_min::Real, x_max::Real)
-    x_lo, x_hi = minmax(x_min, x_max)
-    mask = findall(xi -> x_lo <= xi <= x_hi, x)
-    length(mask) >= 2 || throw(ArgumentError(
-        "Fewer than 2 points in range [$x_lo, $x_hi]"))
-    xr = x[mask]
-    yr = y[mask]
-    area = 0.0
-    for i in 2:length(xr)
-        area += 0.5 * (yr[i] + yr[i-1]) * abs(xr[i] - xr[i-1])
+                   x_min::Real, x_max::Real; baseline::Symbol=:none)
+    baseline in (:none, :line) || throw(ArgumentError(
+        "baseline must be :none or :line, got :$baseline"))
+    xs, ys = _ascending_xy(x, y)
+    lo, hi = _clip_window(xs, x_min, x_max)
+    wx, wy = _window_points(xs, ys, lo, hi)
+    area = _trapz(wx, wy)
+    if baseline === :line
+        # the trapezoid of a straight line is exact
+        area -= 0.5 * (wy[1] + wy[end]) * (hi - lo)
     end
     return area
 end
 
 # Generic dispatch: any 1D AbstractSpectroscopyData via the xdata/ydata interface
-function band_area(spec::AbstractSpectroscopyData, x_min::Real, x_max::Real)
+function band_area(spec::AbstractSpectroscopyData, x_min::Real, x_max::Real; kwargs...)
     _check_1d(spec, "band_area")
-    return band_area(xdata(spec), ydata(spec), x_min, x_max)
+    return band_area(xdata(spec), ydata(spec), x_min, x_max; kwargs...)
 end
 
 """
