@@ -116,7 +116,9 @@ end
 # must reuse them, since the fitted baseline coefficients are tied to them.
 function _baseline_norm(x::AbstractVector)
     x_mid = (x[1] + x[end]) / 2
-    x_range = max(x[end] - x[1], one(eltype(x)))
+    # abs: on a descending axis (wavenumber files) x[end] < x[1]
+    x_range = abs(x[end] - x[1])
+    x_range = x_range > 0 ? x_range : one(eltype(x))
     return x_mid, x_range
 end
 

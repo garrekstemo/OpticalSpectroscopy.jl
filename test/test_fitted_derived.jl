@@ -67,6 +67,11 @@ end
     # c₀ + c₁u with u = (x − 50)/100: c₀ = 0.2 + 0.15, c₁ = 0.3
     @test r.baseline_params ≈ [0.35, 0.3] atol = 1e-6
     @test length(baseline_stderror(r)) == 2
+    # A descending axis (wavenumber files) normalizes by the same span
+    xd = reverse(x)
+    rd = fit_peaks(xd, gaussian([1.0, 50.0, 5.0], xd) .+ 0.2 .+ 0.003 .* xd; model=gaussian, n_peaks=1, baseline_order=1)
+    @test baseline_normalization(rd).x_range == 100.0
+    @test rd.baseline_params ≈ [0.35, 0.3] atol = 1e-6
     # A result built without a covariance has NaN errors, not an error
     r0 = MultiPeakFitResult(r.peaks, r.baseline_params, r.baseline_order, r.r_squared, r.rss, r.mse,
                             r.npoints, r.region, r.sample_id, r._coef, r._peak_fn, r._n_peak_params,
