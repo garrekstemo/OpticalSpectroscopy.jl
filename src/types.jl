@@ -736,7 +736,19 @@ struct MultiPeakFitResult
     # later evaluation (predict / predict_baseline on arbitrary grids).
     _x_mid::Float64
     _x_range::Float64
+    # Covariance of the full parameter vector (`_coef` order) at the
+    # solution; NaN where the fit gave none. Used for the errors of the
+    # baseline coefficients and of derived quantities (FWHM, area), which
+    # need the correlations between parameters, not only their errors.
+    _vcov::Matrix{Float64}
 end
+
+# Without a covariance (results built by hand, older callers): all NaN.
+MultiPeakFitResult(peaks, baseline_params, baseline_order, r_squared, rss, mse, npoints, region,
+                   sample_id, coef, peak_fn, n_peak_params, x, y, x_mid, x_range) =
+    MultiPeakFitResult(peaks, baseline_params, baseline_order, r_squared, rss, mse, npoints, region,
+                       sample_id, coef, peak_fn, n_peak_params, x, y, x_mid, x_range,
+                       fill(NaN, length(coef), length(coef)))
 
 Base.getindex(r::MultiPeakFitResult, i::Int) = r.peaks[i]
 Base.length(r::MultiPeakFitResult) = length(r.peaks)

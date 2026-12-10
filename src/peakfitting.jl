@@ -309,6 +309,11 @@ function fit_peaks(x::AbstractVector, y::AbstractVector;
     p = coef(sol)
     p_err = stderror(sol)
     ci_vals = confint(sol)
+    cov = try
+        Matrix{Float64}(vcov(sol))
+    catch
+        fill(NaN, length(p), length(p))
+    end
 
     # Width parameters (index 3 per peak) must be non-negative. For symmetric
     # lineshapes abs() gives the identical curve; fano is NOT symmetric in Γ —
@@ -324,11 +329,13 @@ function fit_peaks(x::AbstractVector, y::AbstractVector;
             p[wi] = -p[wi]
             lo, hi = ci_vals[wi]
             ci_vals[wi] = (-hi, -lo)
+            _flip_cov!(cov, wi)
             if flip_q
                 qi = base + 4
                 p[qi] = -p[qi]
                 lo, hi = ci_vals[qi]
                 ci_vals[qi] = (-hi, -lo)
+                _flip_cov!(cov, qi)
             end
         end
         if flip_p4 && p[base + 4] < 0
@@ -336,6 +343,7 @@ function fit_peaks(x::AbstractVector, y::AbstractVector;
             p[gi] = -p[gi]
             lo, hi = ci_vals[gi]
             ci_vals[gi] = (-hi, -lo)
+            _flip_cov!(cov, gi)
         end
     end
 
@@ -373,8 +381,16 @@ function fit_peaks(x::AbstractVector, y::AbstractVector;
         r_squared, ss_res, mse_val,
         length(x_f), region, sample_id,
         collect(p), model, npp, x_f, y_f,
-        x_mid, x_range
+        x_mid, x_range, cov
     )
+end
+
+# A parameter's sign flipped (p → −p): its covariances with every other
+# parameter change sign; its variance does not.
+function _flip_cov!(cov::AbstractMatrix, i::Int)
+    cov[i, :] .*= -1
+    cov[:, i] .*= -1
+    return cov
 end
 
 # Dispatch for raw vectors with a fit region. Restricts data to `region` then
@@ -524,3 +540,126 @@ function _synthesize_peak_guesses(x, y, n_peaks::Int, detected::Vector{PeakInfo}
     sort!(result, by=p -> p.position)
     return result
 end
+
+
+# =============================================================================
+# Derived quantities of a fitted peak, with errors
+# =============================================================================
+
+# FWHM, height and area of one peak from its parameter vector `q`, by model
+# (CurveFitModels conventions; see `_peak_fwhm` in plmap.jl):
+#   lorentzian    [A, x₀, Γ]       Γ is the FWHM; area AπΓ/2
+#   gaussian      [A, x₀, σ]       FWHM 2√(2ln2)σ; area Aσ√(2π)
+#   pseudo_voigt  [S, x₀, σ, η]    S is the AREA; σ the HWHM of both parts
+#   voigt         [A, x₀, σ, γ]    A is the height; Thompson et al. (1987)
+#                                  FWHM; area A / (height of the unit-area mix)
+#   fano          [A, x₀, Γ, q]    no FWHM or area: the profile tends to A
+#                                  away from x₀, so neither is defined
+function _voigt_fwhm_eta(σ, γ)
+    fG = abs(σ) * FWHM_FACTOR
+    fL = 2 * abs(γ)
+    fV = (fG^5 + 2.69269 * fG^4 * fL + 2.42843 * fG^3 * fL^2 + 4.47163 * fG^2 * fL^3 +
+          0.07842 * fG * fL^4 + fL^5)^(1 / 5)
+    r = fL / fV
+    η = clamp(1.36603 * r - 0.47719 * r^2 + 0.11116 * r^3, 0.0, 1.0)
+    return fV, η
+end
+
+function _derived(model::AbstractString, what::Symbol, q::AbstractVector)
+    if model == "lorentzian"
+        A, _, Γ = q
+        what === :fwhm && return abs(Γ)
+        what === :height && return A
+        return A * π * abs(Γ) / 2
+    elseif model == "gaussian"
+        A, _, σ = q
+        what === :fwhm && return abs(σ) * FWHM_FACTOR
+        what === :height && return A
+        return A * abs(σ) * sqrt(2π)
+    elseif model == "pseudo_voigt"
+        S, _, σ, η = q
+        what === :fwhm && return 2 * abs(σ)
+        what === :height && return S * _pseudo_voigt_unit_height(abs(σ), clamp(η, 0.0, 1.0))
+        return S
+    elseif model == "voigt"
+        A, _, σ, γ = q
+        fV, η = _voigt_fwhm_eta(σ, γ)
+        what === :fwhm && return fV
+        what === :height && return A
+        unit_height = (1 - η) / (fV / FWHM_FACTOR * sqrt(2π)) + η / (π * fV / 2)
+        return A / unit_height
+    elseif model == "fano"
+        what === :height && return q[1] * (1 + q[4]^2)   # the maximum, at x₀ + Γ/q
+        return NaN
+    end
+    return NaN
+end
+
+# value and standard error of f(q) by the delta method, with the full
+# covariance block of the peak's parameters (central differences).
+function _with_error(f, q::AbstractVector, Σ::AbstractMatrix)
+    v = f(q)
+    isfinite(v) || return (value=v, err=NaN)
+    any(isnan, Σ) && return (value=v, err=NaN)
+    g = similar(q, Float64)
+    for k in eachindex(q)
+        h = max(abs(q[k]), 1.0) * 1e-6
+        up = copy(q); up[k] += h
+        dn = copy(q); dn[k] -= h
+        g[k] = (f(up) - f(dn)) / (2h)
+    end
+    var = g' * Σ * g
+    return (value=v, err=var >= 0 ? sqrt(var) : NaN)
+end
+
+function _peak_block(r::MultiPeakFitResult, i::Int)
+    1 <= i <= length(r.peaks) || throw(BoundsError(r.peaks, i))
+    npp = r._n_peak_params
+    idx = (i - 1) * npp + 1:i * npp
+    return collect(Float64, r._coef[idx]), r._vcov[idx, idx]
+end
+
+"""
+    fitted_fwhm(result::MultiPeakFitResult, i) -> (value, err)
+    fitted_height(result::MultiPeakFitResult, i) -> (value, err)
+    fitted_area(result::MultiPeakFitResult, i) -> (value, err)
+
+FWHM, height and area of the `i`-th fitted peak (baseline excluded), in the
+units of the data, with standard errors propagated from the fit's full
+covariance (so the correlation between, say, amplitude and width is
+accounted for). The area is the analytic integral of the lineshape:
+AπΓ/2 for a Lorentzian, Aσ√(2π) for a Gaussian, the area parameter of a
+pseudo-Voigt, and A over the unit-area height for a Voigt. A Fano profile
+has no FWHM or area (it tends to a constant away from its center): both are
+`NaN`. Errors are `NaN` when the fit gave no covariance.
+"""
+fitted_fwhm(r::MultiPeakFitResult, i::Int) = _fitted(r, i, :fwhm)
+fitted_height(r::MultiPeakFitResult, i::Int) = _fitted(r, i, :height)
+fitted_area(r::MultiPeakFitResult, i::Int) = _fitted(r, i, :area)
+
+function _fitted(r::MultiPeakFitResult, i::Int, what::Symbol)
+    q, Σ = _peak_block(r, i)
+    model = r.peaks[i].model
+    return _with_error(p -> _derived(model, what, p), q, Σ)
+end
+
+"""
+    baseline_stderror(result::MultiPeakFitResult) -> Vector{Float64}
+
+Standard errors of the polynomial baseline coefficients `result.baseline_params`
+(constant first), on the normalized variable u = (x − x_mid) / x_range that the
+fit used. `NaN` where the fit gave no covariance.
+"""
+function baseline_stderror(r::MultiPeakFitResult)
+    start = length(r.peaks) * r._n_peak_params + 1
+    idx = start:start + r.baseline_order
+    return [sqrt(max(r._vcov[k, k], 0.0)) for k in idx]
+end
+
+"""
+    baseline_normalization(result::MultiPeakFitResult) -> (x_mid, x_range)
+
+The constants of the baseline's variable u = (x − x_mid) / x_range: the
+baseline is c₀ + c₁u + c₂u² with `result.baseline_params` = [c₀, c₁, c₂].
+"""
+baseline_normalization(r::MultiPeakFitResult) = (x_mid=r._x_mid, x_range=r._x_range)
