@@ -10,7 +10,7 @@ module OpticalSpectroscopy
 using CurveFit
 using CommonSolve: solve
 using NonlinearSolveFirstOrder: LevenbergMarquardt
-import StatsAPI: coef, residuals, predict, fitted, stderror, confint, rss, nobs
+import StatsAPI: coef, residuals, predict, fitted, stderror, confint, rss, nobs, vcov
 
 # CurveFit v1.11's default poly-algorithm can stall far from the optimum yet
 # report StalledSuccess (so isconverged is true); all internal solves therefore
@@ -90,6 +90,7 @@ export TAPeak, TASpectrumFit, anharmonicity, das
 # ==========================================================================
 export fit_exp_decay, fit_global, fit_lifetime_spectrum
 export fit_peaks, initial_peak_guesses, predict_peak, predict_baseline
+export fitted_fwhm, fitted_height, fitted_area, baseline_stderror, baseline_normalization
 export fit_ta_spectrum
 export report, format_results, polynomial
 export mean_lifetime

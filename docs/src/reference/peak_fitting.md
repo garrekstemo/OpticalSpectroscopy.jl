@@ -29,6 +29,16 @@ predict_peak
 predict_baseline
 ```
 
+## Derived Quantities
+
+FWHM, height and area of each fitted peak, with standard errors propagated from the fit's full covariance (the correlation between amplitude and width is included), and the errors of the baseline coefficients.
+
+```@docs
+fitted_fwhm
+baseline_stderror
+baseline_normalization
+```
+
 ## Reporting
 
 ```@docs
