@@ -117,4 +117,17 @@ using OpticalSpectroscopy
         @test isnan(r.fwhm)
         @test isnan(r.bounds[1])
     end
+    @testset "a bound on a neighbour's flank is flagged, not silently subtracted" begin
+        xs = collect(1600.0:1.0:1800.0)
+        y = lor.(xs, 1700.0, 1.0, 12.0) .+ lor.(xs, 1726.0, 0.2, 10.0)
+        flank = measure_peak(xs, y, 1710, 1760)      # left bound 10 up the big band's side
+        @test flank.area < 0
+        @test any(occursin("baseline runs above the spectrum", w) for w in flank.warnings)
+        # from the valley, a line out to 1760 still runs above the shoulder's
+        # far flank; ending where it touches the curve (tangent) does not
+        @test any(occursin("baseline runs above", w) for w in measure_peak(xs, y, 1718, 1760).warnings)
+        tangent = measure_peak(xs, y, 1718, 1739)
+        @test tangent.area > 0
+        @test !any(occursin("baseline runs above", w) for w in tangent.warnings)
+    end
 end
