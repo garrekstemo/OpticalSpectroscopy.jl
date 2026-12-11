@@ -94,7 +94,9 @@ value at the bound), so noise moves the line less.
 `warnings` lists what makes a number untrustworthy: half height not reached
 on a side, another maximum between the bounds that rises above half
 height, the highest point sitting on a bound, fewer than 3 points across
-the FWHM, or no peak above the line at all.
+the FWHM, the line running above the spectrum (a bound on the flank of a
+neighbouring band, so part of the area counts as negative), or no peak
+above the line at all.
 
 Returns a `NamedTuple` `(center, height, fwhm, left, right, area, window,
 baseline_ends, direction, npoints, warnings)`, where `window` is the
@@ -135,6 +137,16 @@ function measure_peak(x::AbstractVector{<:Real}, y::AbstractVector{<:Real}, a::R
 
     warnings = String[]
     area = _trapz(wx, d)
+    # A bar placed on the flank of a neighbouring band lifts that end of the
+    # line above the spectrum, and the stretch under it counts as negative
+    # area. Say so, with how much, rather than report a small or negative area.
+    below = _trapz(wx, min.(d, 0.0))
+    above = _trapz(wx, max.(d, 0.0))
+    if below < -0.02 * above
+        pct = above > 0 ? round(Int, 100 * -below / above) : 100
+        push!(warnings, "the baseline runs above the spectrum between the bounds, which subtracts $(pct)% " *
+                        "from the area; move the bounds to where the band meets its baseline, or fit it with its neighbours")
+    end
 
     imax = argmax(d)
     peak_height = d[imax]
